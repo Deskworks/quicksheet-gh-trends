@@ -1,0 +1,7 @@
+{
+  "name": "quicksheet-gh-trends",
+  "description": "GitHub trending repos — stars, forks, language, description on your wallpaper",
+  "prefix": "ghtrend",
+  "entry": "dotnet run --project QuickSheetGhTrends/QuickSheetGhTrends.csproj",
+  "version": "1.0.0"
+}
