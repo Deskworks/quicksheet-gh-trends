@@ -6,7 +6,7 @@ A [QuickSheet](https://github.com/cemheren/QuickSheet) extension that shows GitH
 
 Type in any QuickSheet cell:
 ```
-ext: github:cemheren/quicksheet-gh-trends
+ext: github:Deskworks/quicksheet-gh-trends
 ```
 
 ## Usage
