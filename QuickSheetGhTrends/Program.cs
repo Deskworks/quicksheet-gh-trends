@@ -10,6 +10,7 @@ public class Program
 
     public static async Task Main(string[] args)
     {
+        Console.OutputEncoding = System.Text.Encoding.UTF8;
         _http.DefaultRequestHeaders.Add("User-Agent", "QuickSheet-GhTrends/1.0");
 
         string? line;
@@ -22,17 +23,17 @@ public class Program
                 using var doc = JsonDocument.Parse(line);
                 var root = doc.RootElement;
 
-                if (root.TryGetProperty("type", out var typeProp) && typeProp.GetString() == "activate")
+                string? msgType = root.TryGetProperty("type", out var typeProp) ? typeProp.GetString() : null;
+                switch (msgType)
                 {
-                    var id = root.GetProperty("id").GetString()!;
-                    var value = root.GetProperty("value").GetString() ?? "";
-
-                    var language = ParseLanguage(value);
-                    var repos = await FetchTrending(language);
-                    var response = BuildResponse(id, repos);
-
-                    Console.WriteLine(response);
-                    Console.Out.Flush();
+                    case "init":
+                        HandleInit();
+                        break;
+                    case "activate":
+                        await HandleActivate(root);
+                        break;
+                    case "deactivate":
+                        break;
                 }
             }
             catch (Exception ex)
@@ -42,15 +43,31 @@ public class Program
         }
     }
 
-    private static string ParseLanguage(string value)
+    private static void HandleInit()
     {
-        // Input like "ghtrend: python" or "ghtrend:python"
-        var idx = value.IndexOf(':');
-        if (idx < 0) return "";
+        var register = new { type = "register", prefix = "ghtrend", name = "GitHub Trending", version = "1.0.0" };
+        Console.WriteLine(JsonSerializer.Serialize(register));
+        Console.Out.Flush();
+    }
 
-        var lang = value.Substring(idx + 1).Trim().ToLowerInvariant();
-        if (lang == "all" || lang == "") return "";
-        return lang;
+    private static async Task HandleActivate(System.Text.Json.JsonElement root)
+    {
+        var id = root.TryGetProperty("id", out var idProp) ? idProp.GetString() ?? "" : "";
+
+        string language = "";
+        if (root.TryGetProperty("params", out var paramsProp) && paramsProp.ValueKind == JsonValueKind.Array)
+        {
+            var param = paramsProp.EnumerateArray()
+                .Select(p => p.GetString()?.Trim() ?? "")
+                .FirstOrDefault(p => p.Length > 0) ?? "";
+            language = param.ToLowerInvariant();
+            if (language == "all") language = "";
+        }
+
+        var repos = await FetchTrending(language);
+        var response = BuildResponse(id, repos);
+        Console.WriteLine(response);
+        Console.Out.Flush();
     }
 
     private static async Task<List<TrendingRepo>> FetchTrending(string language)
